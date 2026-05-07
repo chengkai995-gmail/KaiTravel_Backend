@@ -1,0 +1,27 @@
+spring:
+  jackson:
+    default-property-inclusion: non_null
+
+  datasource:
+    url: jdbc:postgresql://10.30.3.14:5432/my_app_db
+    driver-class-name: org.postgresql.Driver
+    username: postgres
+    password: password
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+resend:
+  api-key: re_9agbi8f2_48vEV82Cfi2TyU2qJo9UuWMM
+  from: onboarding@resend.dev   # 免費方案用這個寄件者即可
+
+jwt:
+  secret: MySecretKeyForJwtTokenMustBeAtLeast256BitsLong!!
+  expiration: 86400000  # 24 小時 (毫秒)
+  refresh-expiration: 604800000  # 7 天 (毫秒)
+
