@@ -24,7 +24,8 @@ class JwtFilter(
         "/api/home",
         "/swagger-ui",
         "/v3/api-docs",
-        "/api/tours"
+        "/api/tours",
+        "/api/orders/payment/callback"
     )
 
     override fun shouldNotFilter(request: HttpServletRequest): Boolean =

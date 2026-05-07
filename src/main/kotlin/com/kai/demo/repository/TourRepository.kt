@@ -2,9 +2,11 @@ package com.kai.demo.repository
 
 import com.kai.demo.entity.TourEntity
 import com.kai.demo.entity.TourStatus
+import jakarta.persistence.LockModeType
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.jpa.repository.Query
 
 interface TourRepository : JpaRepository<TourEntity, Long> {
@@ -29,4 +31,12 @@ interface TourRepository : JpaRepository<TourEntity, Long> {
         maxPrice: java.math.BigDecimal?,
         pageable: Pageable
     ): Page<TourEntity>
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT t FROM TourEntity t WHERE t.id = :id")
+    fun findByIdForUpdate(id: Long): TourEntity?
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT t FROM TourEntity t WHERE t.tourCode = :tourCode")
+    fun findByTourCodeForUpdate(tourCode: String): TourEntity?
 }

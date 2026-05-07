@@ -22,6 +22,7 @@ export default function AdminLayout({ currentPage, onPageChange, onLogout, child
         data={[
           { label: '會員管理', value: 'users' },
           { label: '行程管理', value: 'tours' },
+          { label: '訂單管理', value: 'orders' },
           { label: '首頁管理', value: 'homeSections' },
           { label: '異動紀錄', value: 'auditLogs' },
         ]}

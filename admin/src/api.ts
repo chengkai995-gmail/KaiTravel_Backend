@@ -249,3 +249,36 @@ export async function deleteSectionItem(id: number) {
   return res.data
 }
 
+// ===== 訂單管理 =====
+
+export interface AdminOrderResponse {
+  id: number
+  orderNo: string
+  userId: number
+  tourCode: string
+  tourTitle: string
+  quantity: number
+  unitPrice: number
+  totalAmount: number
+  status: string
+  paidAt: string | null
+  cancelledAt: string | null
+  cancelReason: string | null
+  paymentId: string | null
+  expireAt: string
+  createdAt: string
+  updatedAt: string
+}
+
+export async function fetchOrders(status?: string, orderNo?: string) {
+  const params = new URLSearchParams()
+  if (status) params.append('status', status)
+  if (orderNo) params.append('orderNo', orderNo)
+  const res = await api.get<ApiResponse<AdminOrderResponse[]>>(`/admin/orders?${params.toString()}`)
+  return res.data
+}
+
+export async function adminRefundOrder(orderNo: string) {
+  const res = await api.post<ApiResponse<AdminOrderResponse>>(`/admin/orders/${orderNo}/refund`)
+  return res.data
+}

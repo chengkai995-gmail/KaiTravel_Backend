@@ -5,6 +5,7 @@ import UserManagement from './UserManagement'
 import TourManagement from './TourManagement'
 import HomeSectionManagement from './HomeSectionManagement'
 import AuditLogPage from './AuditLogPage'
+import OrderManagement from './OrderManagement'
 
 export default function App() {
   const [loggedIn, setLoggedIn] = useState(() => !!localStorage.getItem('token'))
@@ -24,6 +25,7 @@ export default function App() {
     <AdminLayout currentPage={page} onPageChange={setPage} onLogout={handleLogout}>
       {page === 'users' && <UserManagement />}
       {page === 'tours' && <TourManagement />}
+      {page === 'orders' && <OrderManagement />}
       {page === 'homeSections' && <HomeSectionManagement />}
       {page === 'auditLogs' && <AuditLogPage />}
     </AdminLayout>

@@ -380,3 +380,105 @@ data class AdminTourImageRequest(
     val isCover: Boolean = false
 )
 
+// ===== 訂單管理 (Admin) =====
+
+@RestController
+@RequestMapping("/api/admin/orders")
+class AdminOrderController(
+    private val orderRepository: OrderRepository,
+    private val tourRepository: TourRepository,
+    private val auditLogService: AuditLogService
+) {
+
+    @GetMapping
+    fun getAllOrders(
+        @RequestParam(required = false) status: String?,
+        @RequestParam(required = false) orderNo: String?
+    ): ApiResponse<List<AdminOrderResponse>> {
+        val orders = if (!status.isNullOrBlank()) {
+            val s = OrderStatus.valueOf(status.uppercase())
+            orderRepository.findAll().filter { it.status == s }
+        } else if (!orderNo.isNullOrBlank()) {
+            listOfNotNull(orderRepository.findByOrderNo(orderNo))
+        } else {
+            orderRepository.findAll()
+        }
+
+        val result = orders.sortedByDescending { it.createdAt }.map { it.toAdminResponse() }
+        return ApiResponse.success("success", result)
+    }
+
+    @GetMapping("/{orderNo}")
+    fun getOrder(@PathVariable orderNo: String): ApiResponse<AdminOrderResponse> {
+        val order = orderRepository.findByOrderNo(orderNo)
+            ?: return ApiResponse.error("找不到訂單", "ORDER_NOT_FOUND")
+        return ApiResponse.success("success", order.toAdminResponse())
+    }
+
+    @PostMapping("/{orderNo}/refund")
+    fun refundOrder(
+        @PathVariable orderNo: String,
+        request: HttpServletRequest
+    ): ApiResponse<AdminOrderResponse> {
+        val order = orderRepository.findByOrderNo(orderNo)
+            ?: return ApiResponse.error("找不到訂單", "ORDER_NOT_FOUND")
+
+        if (order.status != OrderStatus.PAID) {
+            return ApiResponse.error("只有已付款的訂單可以退款，目前: ${order.status}", "INVALID_STATUS")
+        }
+
+        order.status = OrderStatus.REFUNDED
+        order.cancelledAt = OffsetDateTime.now()
+        order.cancelReason = "管理員手動退款"
+
+        // 歸還席位
+        tourRepository.findById(order.tourId).ifPresent { tour ->
+            tour.seatsAvailable += order.quantity
+        }
+
+        orderRepository.save(order)
+
+        val operatorEmail = request.getAttribute("userEmail") as? String ?: "admin"
+        auditLogService.log(operatorEmail, "REFUND_ORDER", "ORDER", orderNo, "PAID", "REFUNDED")
+
+        return ApiResponse.success("退款成功", order.toAdminResponse())
+    }
+
+    private fun OrderEntity.toAdminResponse() = AdminOrderResponse(
+        id = id!!,
+        orderNo = orderNo,
+        userId = userId,
+        tourCode = tourCode,
+        tourTitle = tourTitle,
+        quantity = quantity,
+        unitPrice = unitPrice,
+        totalAmount = totalAmount,
+        status = status.name,
+        paidAt = paidAt?.toString(),
+        cancelledAt = cancelledAt?.toString(),
+        cancelReason = cancelReason,
+        paymentId = paymentId,
+        expireAt = expireAt.toString(),
+        createdAt = createdAt.toString(),
+        updatedAt = updatedAt.toString()
+    )
+}
+
+data class AdminOrderResponse(
+    val id: Long,
+    val orderNo: String,
+    val userId: Long,
+    val tourCode: String,
+    val tourTitle: String,
+    val quantity: Int,
+    val unitPrice: BigDecimal,
+    val totalAmount: BigDecimal,
+    val status: String,
+    val paidAt: String?,
+    val cancelledAt: String?,
+    val cancelReason: String?,
+    val paymentId: String?,
+    val expireAt: String,
+    val createdAt: String,
+    val updatedAt: String
+)
